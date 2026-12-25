@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Futbolín 2 contra 2</title>
-<meta name="claude:search" content="Web para organizar partidas de futbolín de dos contra dos desde el móvil. Se apuntan los nombres, que quedan guardados con su nivel de una a cinco estrellas, y la web hace las parejas al azar, por nivel, mixtas o adulto con niño. Lleva un torneo (eliminatoria o liga) o el rey de la pista, con marcador y clasificación del día. Campo verde, muñecos rojos y azules. Marcador de futbolín, sorteo de parejas.">
+<meta name="claude:search" content="Web para organizar partidas de futbolín de dos contra dos desde el móvil. Se apuntan los nombres, que quedan guardados con su nivel de una a cinco estrellas, y la web hace las parejas al azar, por nivel, mixtas o adulto con niño. Lleva un torneo (eliminatoria o liga) o el rey de la pista, con marcador y clasificación del día. Campo verde, muñecos rojos y blancos. Marcador de futbolín, sorteo de parejas.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1a6f4a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -65,7 +65,7 @@ section{display:grid;gap:16px}
 .sv{display:flex;flex-wrap:wrap;gap:8px}.sv button{min-height:44px;padding:8px 14px;border-radius:22px;background:#ffffff1f;color:var(--on);font-weight:500}
 .sv.del button{background:#fff;color:#a31710}
 </style>
-<svg class="hero" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Futbolín con muñecos azules y rojos">
+<svg class="hero" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Futbolín con muñecos blancos y rojos">
 <rect width="400" height="200" fill="#23875b"/><path d="M0 0h400v200H0z" fill="none"/><path d="M60 0h70v200H60zM200 0h70v200h-70zM340 0h60v200h-60z" fill="#1f7c53"/>
 <circle cx="200" cy="112" r="52" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3"/><path d="M0 112h400" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>
 <rect width="400" height="16" fill="url(#wood)"/><rect y="16" width="400" height="7" fill="#0d3e29" opacity=".5"/>
@@ -142,7 +142,7 @@ nav button{min-height:54px;color:var(--onmut);font-weight:500;font-size:15px}nav
 .half .minus{position:absolute;right:10px;width:52px;height:52px;border-radius:14px;background:#00000038;color:#fff;font-size:28px;font-weight:700}.half.a .minus{top:10px}.half.b .minus{bottom:10px}
 .kick svg{animation:k .32s}@keyframes k{40%{transform:translateY(10px) scaleY(.82)}}
 .mid{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:#0b3525}
-.mid .btn{background:#ffffff22;color:#fff;min-height:44px;padding:8px 14px}.mid p{text-align:center;font-weight:500;font-size:15px}
+.mid .btn{background:#ffffff22;color:#fff;min-height:44px;padding:8px 12px;flex:none}.mid p{flex:1;text-align:center;font-weight:500;font-size:14px;line-height:1.3}
 .end{position:absolute;inset:0;background:#000000a8;display:grid;place-items:center;padding:20px}.end>div{background:var(--card);color:var(--ink);border-radius:18px;padding:22px;display:grid;gap:14px;width:100%;max-width:380px;text-align:center}.end h2{color:inherit;font-size:30px}.end .sc{font:700 64px/1 "Passion One",sans-serif}
 </style>
 <div class="dock" id="dock"><div id="cta"></div><div><nav id="nav">
@@ -154,6 +154,6 @@ nav button{min-height:54px;color:var(--onmut);font-weight:500;font-size:15px}nav
 <style>/* equipo rojo y equipo blanco, con el campo verde detrás de los muñecos */
 :root{--blue:#f7f5ee}.vs>div:nth-child(2),.half.b .tap,.half.b .minus{color:#13211a}.half.b .minus{background:#0000001a}
 .tg{gap:4px}.tg button{min-width:0}
-.half svg{background:#23875b}.half.a svg{bottom:0}.half.b svg{top:0}.half.a svg g{color:#cf2a22}.half.b svg g,.hero #r1 g{color:#fff}</style><script src="app.js?v=3"></script><script src="foto.js?v=3"></script><script src="nube.js?v=3"></script>
+.half svg{background:#23875b}.half.a svg{bottom:0}.half.b svg{top:0}.half.a svg g{color:#cf2a22}.half.b svg g,.hero #r1 g{color:#fff}</style><script src="app.js?v=4"></script><script src="foto.js?v=4"></script><script src="editar.js?v=4"></script><script src="nube.js?v=4"></script>
 </body>
 </html>

@@ -63,7 +63,7 @@ const j0=V.juego;V.juego=()=>{const c=j0(),{match:M,game:g}=F.S,G=$('#game');
 const{play,goal,ok,finish,undo}=A;
 Object.assign(A,{abrir(){abierto=true},
   play(d){const M=F.S.match;abierto=true;if(!M||(d.r!==undefined&&(M.r!==+d.r||M.i!==+d.i)))play(d)},
-  leave(){const M=F.S.match;abierto=false;if(M&&!M.sa&&!M.sb)F.S.match=null},
+  leave(){const M=F.S.match;abierto=false;if(M&&(M.ed||!M.sa&&!M.sb))F.S.match=null},
   goal(d){if(!F.S.match)return;const r=goal(d);enviar();return r},
   ok(){if(!F.S.match)return;ok();F.S.undo=F.S.undo.slice(-6)},
   finish(){F.S.match=null;finish()},undo(){F.S.match=null;undo()},

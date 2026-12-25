@@ -51,7 +51,7 @@ function seeds(n){let a=[1];while(a.length<n){const L=a.length*2+1;a=a.flatMap(x
 const mt=(a,b)=>({a,b,sa:null,sb:null,w:null});
 function start(){
   const n=S.pairs.length,g={mode:S.mode,pairs:clone(S.pairs),goals:S.goals,done:false,champ:null};
-  if(S.mode==='rey'){const o=shuffle([...Array(n).keys()]);Object.assign(g,{court:[o[0],o[1]],queue:o.slice(2),king:null,streak:0,wins:Array(n).fill(0),best:Array(n).fill(0),limit:S.limit})}
+  if(S.mode==='rey'){const o=shuffle([...Array(n).keys()]);Object.assign(g,{court:[o[0],o[1]],queue:o.slice(2),king:null,streak:0,wins:Array(n).fill(0),best:Array(n).fill(0),limit:S.limit,log:[]})}
   else if((g.fmt=fmt())==='liga'){let o=shuffle([...Array(n).keys()]);if(n%2)o.push(-1);g.rounds=[];
     for(let r=0;r<o.length-1;r++){const R=[];for(let i=0;i<o.length/2;i++){const a=o[i],b=o[o.length-1-i];if(a>=0&&b>=0)R.push(r%2?mt(b,a):mt(a,b))}g.rounds.push(R);o=[o[0],o.at(-1),...o.slice(1,-1)]}}
   else{let z=2;while(z<n)z*=2;const o=shuffle([...Array(n).keys()]),s=seeds(z).map(k=>k<=n?o[k-1]:-1);g.rounds=[[]];
@@ -59,23 +59,27 @@ function start(){
     for(let k=z/4;k>=1;k/=2)g.rounds.push(Array.from({length:k},()=>mt(null,null)));spread(g)}
   S.game=g;S.match=null;S.undo=[];S.view='juego'}
 function spread(g){g.rounds.forEach((R,r)=>R.forEach((m,i)=>{if(m.w!=null&&g.rounds[r+1])g.rounds[r+1][i>>1][i%2?'b':'a']=m.w}))}
+// parejas que se han ido a mitad: en eliminatoria pasa directa la otra
+const fuera=(g,i)=>!!g.out?.includes(i);
+function retira(g){for(const R of g.rounds){for(const m of R)if(m.w==null&&m.a!=null&&m.b!=null&&(fuera(g,m.a)||fuera(g,m.b))){m.w=fuera(g,m.a)?m.b:m.a;m.bye=true}spread(g)}}
 const ready=m=>m.w==null&&m.a!=null&&m.b!=null;
 const nextM=g=>{for(let r=0;r<g.rounds.length;r++)for(let i=0;i<g.rounds[r].length;i++)if(ready(g.rounds[r][i]))return[r,i];return null};
 const rname=(g,r)=>g.fmt==='liga'?'Jornada '+(r+1):({1:'Final',2:'Semifinales',4:'Cuartos de final',8:'Octavos de final'})[g.rounds[r].length]||'Ronda '+(r+1);
-function league(g){const t=g.pairs.map((p,i)=>({i,j:0,g:0,d:0,f:0}));for(const m of g.rounds.flat())if(m.w!=null){for(const[k,x,y]of[[m.a,m.sa,m.sb],[m.b,m.sb,m.sa]]){t[k].j++;t[k].d+=x-y;t[k].f+=x;if(k===m.w)t[k].g++}}return t.sort((a,b)=>b.g-a.g||b.d-a.d||b.f-a.f)}
-const kings=g=>g.pairs.map((p,i)=>i).sort((a,b)=>g.wins[b]-g.wins[a]||g.best[b]-g.best[a]||(b===g.king)-(a===g.king));
+function league(g){const t=g.pairs.map((p,i)=>({i,j:0,g:0,d:0,f:0}));for(const m of g.rounds.flat())if(m.w!=null){for(const[k,x,y]of[[m.a,m.sa,m.sb],[m.b,m.sb,m.sa]]){t[k].j++;t[k].d+=x-y;t[k].f+=x;if(k===m.w)t[k].g++}}return t.filter(x=>x.j||!fuera(g,x.i)).sort((a,b)=>fuera(g,a.i)-fuera(g,b.i)||b.g-a.g||b.d-a.d||b.f-a.f)}
+const kings=g=>g.pairs.map((p,i)=>i).filter(i=>g.wins[i]||!fuera(g,i)).sort((a,b)=>fuera(g,a)-fuera(g,b)||g.wins[b]-g.wins[a]||g.best[b]-g.best[a]||(b===g.king)-(a===g.king));
+const gana=g=>crown(g,g.mode==='rey'?kings(g)[0]:g.fmt==='liga'?league(g)[0].i:g.rounds.at(-1)[0].w);
 function crown(g,w){g.done=true;g.champ=w;const d=new Date();S.cups.unshift({d:d.getDate()+'/'+(d.getMonth()+1),mode:g.mode,t:g.pairs[w]})}
 // partidas de un rey de la pista: las lleva apuntadas el propio juego (las de antes se sacan de las de hoy)
-const deRey=g=>{const n=Object.fromEntries(g.pairs.map((p,i)=>[p.join(),i]));return g.log||S.matches.filter(m=>m.a.join()in n&&m.b.join()in n).map(m=>[0,n[m.a.join()],n[m.b.join()],m.sa,m.sb])};
+const deRey=g=>{const n=Object.fromEntries(g.pairs.map((p,i)=>[p.join(),i]));return g.log||S.matches.filter(m=>m.a.join()in n&&m.b.join()in n).map(m=>[0,n[m.a.join()],n[m.b.join()],m.sa,m.sb,m.id])};
 function result(){
   const g=S.game,M=S.match,aw=M.sa>M.sb,w=aw?M.a:M.b,l=aw?M.b:M.a;
   S.undo.push(clone({game:g,c:S.cups.length,n:S.matches.length}));S.undo=S.undo.slice(-20);
-  if(g.mode==='rey')g.log=[...deRey(g),[0,M.a,M.b,M.sa,M.sb]];
-  S.matches.push({a:g.pairs[M.a],b:g.pairs[M.b],sa:M.sa,sb:M.sb});S.last=Date.now();
+  const id=Math.random().toString(36).slice(2,7);if(g.mode==='rey')g.log=[...deRey(g),[0,M.a,M.b,M.sa,M.sb,id]];
+  S.matches.push({a:g.pairs[M.a],b:g.pairs[M.b],sa:M.sa,sb:M.sb,id});S.last=Date.now();
   if(g.mode==='rey'){g.wins[w]++;g.streak=g.king===w?g.streak+1:1;g.king=w;g.best[w]=Math.max(g.best[w],g.streak);
     g.queue.push(l);const c=g.queue.shift();g.court=aw?[w,c]:[c,w];if(g.limit&&g.wins[w]>=g.limit)crown(g,w)}
-  else{const m=g.rounds[M.r][M.i];Object.assign(m,{sa:M.sa,sb:M.sb,w});
-    if(g.fmt==='ko')spread(g);if(!nextM(g))crown(g,g.fmt==='liga'?league(g)[0].i:w)}
+  else{const m=g.rounds[M.r][M.i];const gira=m.a!==M.a;Object.assign(m,{sa:gira?M.sb:M.sa,sb:gira?M.sa:M.sb,w,id});
+    if(g.fmt==='ko'){spread(g);retira(g)}if(!nextM(g))gana(g)}
   S.match=null}
 
 /* ---------- pintar ---------- */
@@ -110,7 +114,7 @@ parejas(){if(!okN()){$('#pairs').innerHTML='<div class="card" style="display:gri
 juego(){const g=S.game,E=$('#game');
   if(!g){E.innerHTML='<h1>Juego</h1><div class="card" style="display:grid;gap:12px"><h3>No hay nada empezado</h3><p class="mut">Haz las parejas y elige torneo o rey de la pista.</p><button class="btn" data-a="go" data-v="parejas">Ir a parejas</button></div>';return''}
   const vs=(a,b,x='',y='')=>`<div class="vs"><div>${g.pairs[a].map(i=>`<span>${esc(nm(i))}</span>`).join('')}${x}</div><div>${g.pairs[b].map(i=>`<span>${esc(nm(i))}</span>`).join('')}${y}</div><i>vs</i></div>`;
-  const undo=S.undo.length?'<button class="btn line" data-a="undo">Deshacer último resultado</button>':'';
+  const undo=S.undo.length?'<button class="btn line" data-a="undo">Deshacer lo último</button>':'';
   const champ=g.done?`<div class="champ">${CUP}<p>${g.mode==='rey'?'Reyes de la pista':'Campeones del torneo'}</p><h2>${esc(team(g.pairs[g.champ]))}</h2></div><button class="btn go" data-a="again">${g.mode==='rey'?'Otra vez con parejas nuevas':'Nuevo torneo con parejas nuevas'}</button><p class="sub">Las parejas nuevas tienen en cuenta cómo ha ido hoy${S.crit.nivel?'':' si activas «Por nivel»'}.</p>`:'';
   let h='',cta='';
   if(g.mode==='rey'){const[a,b]=g.court,tag=i=>i===g.king?`<small>Rey, ${g.streak} seguida${g.streak>1?'s':''}</small>`:'';
@@ -122,7 +126,7 @@ juego(){const g=S.game,E=$('#game');
     if(nx){const m=g.rounds[nx[0]][nx[1]];h+=`<div style="display:grid;gap:8px"><p class="sub">Ahora juegan · ${rname(g,nx[0])}</p>${vs(m.a,m.b)}</div>`;cta=`<button class="btn go" data-a="play" data-r="${nx[0]}" data-i="${nx[1]}">Jugar esta partida</button>`}
     if(g.fmt==='liga')h+=`<div class="card"><table><tr><th>Pareja</th><th>Jug.</th><th>Gan.</th><th>Dif.</th></tr>${league(g).map((t,k)=>`<tr class="${k?'':'top'}"><td>${esc(team(g.pairs[t.i]))}</td><td>${t.j}</td><td>${t.g}</td><td>${t.d>0?'+':''}${t.d}</td></tr>`).join('')}</table></div>`;
     const ln=(m,k,s)=>`<div class="${m.w==null||m.bye?'':m.w===m[k]?'w':'l'}"><span>${m[k]==null?'Por decidir':esc(team(g.pairs[m[k]]))}</span>${s==null?'':`<b>${s}</b>`}</div>`;
-    h+=g.rounds.map((R,r)=>`<div><h2>${rname(g,r)}</h2>${R.map((m,i)=>m.bye?`<div class="m">${ln(m,'a')}<span class="mut">Pasa directa</span></div>`:`<${ready(m)?`button data-a="play" data-r="${r}" data-i="${i}"`:'div'} class="m ${nx&&nx[0]===r&&nx[1]===i?'next':''}">${ln(m,'a',m.sa)}${ln(m,'b',m.sb)}</${ready(m)?'button':'div'}>`).join('')}</div>`).join('');
+    h+=g.rounds.map((R,r)=>!R.length?'':`<div><h2>${rname(g,r)}</h2>${R.map((m,i)=>m.bye?`<div class="m">${ln(m,m.w===m.b?'b':'a')}<span class="mut">Pasa directa</span></div>`:`<${ready(m)?`button data-a="play" data-r="${r}" data-i="${i}"`:'div'} class="m ${nx&&nx[0]===r&&nx[1]===i?'next':''}">${ln(m,'a',m.sa)}${ln(m,'b',m.sb)}</${ready(m)?'button':'div'}>`).join('')}</div>`).join('');
     h+=`<div class="row">${undo}${g.done?'':two('finish','Dejar el torneo','line')}</div>`}
   E.innerHTML=h;return cta},
 puntos(){const t={},H=hoy();for(const m of H)for(const[T,x,y]of[[m.a,m.sa,m.sb],[m.b,m.sb,m.sa]])for(const i of T){const k=t[i]??={i,j:0,g:0,d:0};k.j++;k.d+=x-y;if(x>y)k.g++}
@@ -133,7 +137,7 @@ puntos(){const t={},H=hoy();for(const m of H)for(const[T,x,y]of[[m.a,m.sa,m.sb],
 };
 function board(kick){const M=S.match,E=$('#play');E.hidden=!M;if(!M)return;const g=S.game,top=Math.max(M.sa,M.sb),end=M.end&&M.sa!==M.sb;
   const half=(k,s,i,c)=>`<div class="half ${k} ${kick===k?'kick':''}"><button class="tap" data-a="goal" data-k="${k}" aria-label="Gol de ${esc(team(g.pairs[i]))}">${k==='a'?`<span>${esc(team(g.pairs[i]))}</span><b>${s}</b>`:`<b>${s}</b><span>${esc(team(g.pairs[i]))}</span>`}</button>${ROD(c)}<button class="minus" data-a="minus" data-k="${k}" aria-label="Quitar un gol">−</button></div>`;
-  E.innerHTML=half('a',M.sa,M.a,'#7d0f0a')+`<div class="mid"><button class="btn" data-a="leave">Volver</button><p>Toca un lado para sumar gol. A ${g.goals}.</p><button class="btn" data-a="endm">Acabar</button></div>`+half('b',M.sb,M.b,'#0b2c70')
+  E.innerHTML=half('a',M.sa,M.a,'#7d0f0a')+`<div class="mid"><button class="btn" data-a="leave">Volver</button><p>Toca un lado para sumar gol. A ${g.goals}.</p><button class="btn" data-a="lados" aria-label="Cambiar de lado: rojo por blanco" title="Cambiar de lado"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4"/></svg></button><button class="btn" data-a="endm">Acabar</button></div>`+half('b',M.sb,M.b,'#0b2c70')
   +(end?`<div class="end"><div role="dialog" aria-label="Fin de la partida"><p class="mut">Ganan</p><h2>${esc(team(g.pairs[M.sa>M.sb?M.a:M.b]))}</h2><p class="sc">${M.sa} – ${M.sb}</p><button class="btn go" data-a="ok">Guardar resultado</button><button class="btn" data-a="back">Corregir</button></div></div>`:'')}
 function draw(top){save();for(const v in V)$('#v-'+v).hidden=v!==S.view;$('#cta').innerHTML=V[S.view]()||'';for(const b of $('#nav').children)b.dataset.v===S.view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');board();save();if(top)scrollTo(0,0)}
 
@@ -155,8 +159,9 @@ play(d){const g=S.game;S.match=g.mode==='rey'?{a:g.court[0],b:g.court[1],sa:0,sb
 goal(d){const M=S.match,k='s'+d.k;M[k]++;try{navigator.vibrate?.(25)}catch(e){}if(M[k]>=S.game.goals)M.end=true;save();board(d.k);return true},
 minus(d){const M=S.match,k='s'+d.k;M[k]=Math.max(0,M[k]-1);M.end=false},
 endm(){const M=S.match;if(M.sa===M.sb)toast('Van empatados: marca un gol más');else M.end=true},
-back(){S.match.end=false},leave(){S.match=null},ok(){result();draw(1)},
-undo(){const u=S.undo.pop();if(u){S.game=u.game;S.cups=u.cups||S.cups.slice(S.cups.length-u.c);S.matches=S.matches.slice(0,u.n);toast('Resultado deshecho')}},
+back(){S.match.end=false},leave(){S.match=null},ok(){(S.match.ed?self.__fut.arregla:result)();draw(1)},
+lados(){const M=S.match;[M.a,M.b,M.sa,M.sb]=[M.b,M.a,M.sb,M.sa]},
+undo(){const u=S.undo.pop();if(u){S.game=u.game;S.cups=u.cups||[...(u.c0?[u.c0]:[]),...S.cups.slice(Math.max(0,S.cups.length-u.c+(u.c0?1:0)))];S.matches=u.ms||S.matches.slice(0,u.n);toast('Deshecho')}},
 mix(){if(!okN()){toast('Tenéis que ser pares en Jugadores');return}remake();const m=S.mode,l=S.limit,go=S.goals;S.mode='rey';S.limit=S.game.limit;S.goals=S.game.goals;start();S.mode=m;S.limit=l;S.goals=go;toast('Parejas nuevas')},
 finish(){const g=S.game;if(g.mode==='rey'&&g.wins.some(x=>x))crown(g,kings(g)[0]);else{S.game=null;S.view='parejas'}S.undo=[]},
 again(){S.mode=S.game.mode;remake();S.view='parejas';draw(1)},
@@ -184,5 +189,5 @@ showInst();
 navigator.storage?.persist?.().catch(()=>{});
 draw();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-self.__fut={get S(){return S},V,A,esc,team,get draw(){return draw},set draw(f){draw=f},makePairs,start,result,form,league,nm,toast,deRey,CUP};
+self.__fut={get S(){return S},V,A,esc,team,get draw(){return draw},set draw(f){draw=f},makePairs,start,result,form,league,nm,toast,deRey,CUP,P,fuera,spread,retira,nextM,rname,gana,clone};
 }

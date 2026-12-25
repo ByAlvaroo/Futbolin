@@ -4,8 +4,8 @@ const F=self.__fut,{V,A,esc,team,nm}=F,$=s=>document.querySelector(s);
 
 /* ---------- historial (va dentro de S.cups, que ya se comparte) ---------- */
 // partidos jugados: [ronda, pareja a, pareja b, goles a, goles b]
-const jug=g=>g.mode==='rey'?F.deRey(g):g.rounds.flatMap((R,r)=>R.filter(m=>m.w!=null&&!m.bye).map(m=>[r,m.a,m.b,m.sa,m.sb]));
-const mete=(g,at)=>({at,f:g.fmt||'',p:g.pairs,m:jug(g),c:g.champ});
+const jug=g=>g.mode==='rey'?F.deRey(g).map(m=>m.slice(0,5)):g.rounds.flatMap((R,r)=>R.filter(m=>m.w!=null&&!m.bye).map(m=>[r,m.a,m.b,m.sa,m.sb]));
+const mete=(g,at)=>({at,f:g.fmt||'',p:g.pairs,m:jug(g),c:g.champ,...(g.out?.length?{o:g.out}:{})});
 function sella(){const S=F.S,g=S.game,c=S.cups[0];
   if(g?.done&&c&&!c.m&&c.t.join()===g.pairs[g.champ].join())Object.assign(c,mete(g,S.last));
   while(JSON.stringify(S.cups).length>140000)S.cups.pop()} // tope de lo que cabe en la nube: unos 300 torneos
@@ -19,12 +19,12 @@ const p0=V.puntos;V.puntos=()=>{const r=p0(),L=F.S.cups;
   if(L.length)($('#points h2')||$('#points').lastElementChild).insertAdjacentHTML($('#points h2')?'beforebegin':'afterend',`<h2>Historial</h2><div>${L.map((c,i)=>`<button class="m" data-a="foto" data-k="${i}"><b>${c.t.length?esc(team(c.t)):'Sin terminar'}</b><span class="mut">${tipo(c)}, ${esc(c.d)}${c.m?', '+cuantos(c.m.length):''}. Ver la foto</span></button>`).join('')}</div>`);return r};
 const j0=V.juego;V.juego=()=>{const c=j0(),g=F.S.game;if(!g)return c;
   if(g.done)$('#game .champ').insertAdjacentHTML('afterend','<button class="btn" data-a="foto">Descargar foto de los resultados</button>');
-  else if(jug(g).length)$('#game').insertAdjacentHTML('beforeend','<div class="row"><button class="btn line" data-a="foto">Foto de cómo va</button></div>');return c};
+  else if(jug(g).length)$('#game .vs').closest('#game>*').insertAdjacentHTML('afterend','<div class="row"><button class="btn line" data-a="foto">Foto de cómo va</button></div>');return c};
 
 /* ---------- cuentas ---------- */
 function tabla(c){const t=c.p.map((p,i)=>({i,j:0,g:0,d:0,f:0,r:0}));let k=null,n=0;
   for(const[,a,b,x,y]of c.m){const w=x>y?a:b;n=w===k?n+1:1;k=w;t[w].g++;t[w].r=Math.max(t[w].r,n);t[a].j++;t[b].j++;t[a].d+=x-y;t[b].d+=y-x;t[a].f+=x;t[b].f+=y}
-  return t.sort((a,b)=>(b.i===c.c)-(a.i===c.c)||b.g-a.g||(c.mode==='rey'?b.r-a.r:b.d-a.d||b.f-a.f))}
+  const o=x=>!!c.o?.includes(x.i);return t.filter(x=>x.j||!o(x)).sort((a,b)=>(b.i===c.c)-(a.i===c.c)||o(a)-o(b)||b.g-a.g||(c.mode==='rey'?b.r-a.r:b.d-a.d||b.f-a.f))}
 function rondas(c){if(c.mode==='rey')return[['Partidos',c.m]];const R=Math.ceil(Math.log2(c.p.length)),o=new Map;for(const m of c.m)o.set(m[0],[...(o.get(m[0])||[]),m]);
   const L=[...o].sort((a,b)=>a[0]-b[0]).map(([r,m])=>[c.f==='liga'?'Jornada '+(r+1):['Final','Semifinales','Cuartos de final','Octavos de final'][R-1-r]||'Ronda '+(r+1),m]);return c.f==='liga'?L:L.reverse()}
 
@@ -69,9 +69,12 @@ A.foto=d=>{const S=F.S,g=S.game,c=d.k!==undefined?S.cups[+d.k]:g&&{mode:g.mode,.
   pinta(e).then(b=>{const h=new Date(e.at||Date.now()),z=n=>String(n).padStart(2,'0');file=new File([b],`futbolin-${h.getFullYear()}-${z(h.getMonth()+1)}-${z(h.getDate())}-${z(h.getHours())}${z(h.getMinutes())}.png`,{type:'image/png'});
     if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);let m=false;try{m=!!navigator.canShare?.({files:[file]})}catch(x){}
     const comp=ios&&m;$('#toast').hidden=true;
-    E.innerHTML=`<div><img alt="Resultados: ${esc(e.c!=null?team(e.p[e.c]):'sin terminar')}" src="${url}"></div><footer>${comp?'<p>Toca «Guardar imagen» para que vaya a Fotos.</p>':''}<button class="btn go" data-a="${comp?'mandar':'bajar'}">Descargar foto</button>${m&&!comp?'<button class="btn" data-a="mandar">Compartir</button>':''}<button class="btn" data-a="cerrar"${m&&!comp?'':' style="grid-column:1/-1"'}>Cerrar</button></footer>`;E.hidden=false}).catch(x=>{console.warn('foto',x);F.toast('No se ha podido hacer la foto')});return true};
+    E.innerHTML=`<div><img alt="Resultados: ${esc(e.c!=null?team(e.p[e.c]):'sin terminar')}" src="${url}"></div><footer>${comp?'<p>Toca «Guardar imagen» para que vaya a Fotos.</p>':''}<button class="btn go" data-a="${comp?'mandar':'bajar'}">Descargar foto</button>${m&&!comp?'<button class="btn" data-a="mandar">Compartir</button>':''}<button class="btn" data-a="cerrar"${m&&!comp?'':' style="grid-column:1/-1"'}>Cerrar</button>${d.k===undefined?'':`<button class="btn line" style="grid-column:1/-1" data-a="olvida" data-at="${esc(clave(c))}">Borrar del historial</button>`}</footer>`;E.hidden=false}).catch(x=>{console.warn('foto',x);F.toast('No se ha podido hacer la foto')});return true};
 A.bajar=()=>{const a=document.createElement('a');a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();F.toast('Foto descargada');return true};
 A.mandar=()=>{navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')A.bajar()});return true};
+const clave=c=>String(c.at||c.d+c.t);
+A.olvida=d=>{const b=E.querySelector('[data-a=olvida]');if(!b.dataset.ya){b.dataset.ya=1;b.textContent='¿Seguro? Toca otra vez para borrarlo';return true}
+  F.S.cups=F.S.cups.filter(c=>clave(c)!==d.at);E.hidden=true;F.toast('Borrado del historial')};
 A.cerrar=()=>{E.hidden=true;return true};
 F.draw();
 }
