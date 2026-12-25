@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Futbolín 2 contra 2</title>
+<meta name="claude:search" content="Web para organizar partidas de futbolín de dos contra dos desde el móvil. Se apuntan los nombres, que quedan guardados con su nivel de una a cinco estrellas, y la web hace las parejas al azar, por nivel, mixtas o adulto con niño. Lleva un torneo (eliminatoria o liga) o el rey de la pista, con marcador y clasificación del día. Campo verde, muñecos rojos y azules. Marcador de futbolín, sorteo de parejas.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1a6f4a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Passion+One:wght@400;700&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--field:light-dark(#1a6f4a,#0b3525);--deep:light-dark(#145a3b,#072619);--card:light-dark(#ffffff,#14251c);--ink:light-dark(#13211a,#eef6f0);--mut:light-dark(#4f6358,#a5baad);--line:light-dark(#dbe5de,#2c4035);--soft:light-dark(#eef4f0,#1d3227);--on:#fff;--onmut:#d3ecdd;--red:#cf2a22;--blue:#1c55c4;--ball:#ffce2e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--field);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Passion One",Impact,sans-serif;font-weight:700;line-height:1.05;margin:0;letter-spacing:.01em}
+h1{font-size:40px;color:var(--on)}h2{font-size:26px;color:var(--on)}h3{font-size:21px}
+p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+[hidden]{display:none!important}
+main{max-width:600px;margin:auto;padding:0 16px 170px}
+section{display:grid;gap:16px}
+.card{background:var(--card);border-radius:14px;padding:14px}
+.sub{color:var(--onmut)}.mut{color:var(--mut);font-size:14px}
+.btn{min-height:48px;padding:10px 18px;border-radius:12px;font-weight:700;background:var(--soft);color:var(--ink)}
+.btn.go{background:var(--ball);color:#221a00;font-size:18px;min-height:54px;width:100%}
+.btn.go:disabled{background:#cfd8d2;color:#4b5a51;cursor:default}
+.btn.line{background:transparent;color:var(--on);box-shadow:inset 0 0 0 2px #ffffff66}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 14px;border-radius:22px;background:#ffffff1f;color:var(--on);font-weight:500}
+.chip[aria-pressed=true]{background:var(--ball);color:#221a00;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7fafb"/><stop offset=".45" stop-color="#b8c3c9"/><stop offset="1" stop-color="#6b777e"/></linearGradient>
+<linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d79a57"/><stop offset="1" stop-color="#a8692f"/></linearGradient>
+<symbol id="man" viewBox="0 0 44 84"><path d="M11 46h9l-1 28h-8zM24 46h9l0 28h-8z" fill="#f1c9a2"/><path d="M10 62h9.500l-.4 11h-8.700zM24.500 62h8.700v11h-8.300z" fill="currentColor"/><path d="M8 73h12v7q-7 3-12 0zM24 73h12v7q-5 3-12 0z" fill="#1b1b1b"/><path d="M9 42h26l1 13h-12l-2-4-2 4H8z" fill="#fff"/><path d="M10 20q12-5 24 0l3 24H7z" fill="currentColor"/><circle cx="22" cy="11" r="9" fill="#f1c9a2"/><path d="M13 10q1-10 9-10t9 10q-4-4-9-4t-9 4z" fill="#3a2314"/><path d="M27 18q4 1 7 2l3 24h-8zM30 46h3v28h-3z" fill="#000" opacity=".16"/></symbol>
+</defs></svg>
+
+<main id="app">
+
+<section id="v-jugadores">
+<style>
+.hero{margin:0 calc(50% - 50vw);display:block;width:100vw;height:clamp(170px,27vh,230px)}
+.add{display:flex;gap:8px;background:var(--card);border-radius:14px;padding:8px}
+.add input{flex:1;border:0;background:none;padding:10px;font-size:17px;border-radius:8px}
+.add .btn{background:var(--ball);color:#221a00}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:10px 0;border-top:1px solid var(--line)}
+.pl:first-child{border-top:0;padding-top:0}.pl:last-child{padding-bottom:0}
+.pl input{border:0;background:none;font-size:18px;font-weight:700;padding:6px 0;border-radius:6px;width:100%}
+.pl .x{width:44px;height:40px;color:var(--mut);font-size:15px}
+.tr{grid-column:1/-1;display:flex;justify-content:space-between;gap:6px;align-items:center}
+.stars{display:flex;margin-left:-4px}.stars button{width:30px;height:44px;display:grid;place-items:center}
+.stars svg{width:24px;height:24px;fill:var(--line)}.stars .on svg{fill:#f0a800}
+.tg{display:flex;gap:6px}.tg button{min-height:40px;min-width:66px;padding:6px 8px;border-radius:10px;background:var(--soft);font-size:14px;font-weight:500}
+.tg .no{color:var(--mut);box-shadow:inset 0 0 0 1.500px var(--line);background:none}
+.adj{font-size:13px;font-weight:700;color:var(--mut);white-space:nowrap}
+.sv{display:flex;flex-wrap:wrap;gap:8px}.sv button{min-height:44px;padding:8px 14px;border-radius:22px;background:#ffffff1f;color:var(--on);font-weight:500}
+.sv.del button{background:#fff;color:#a31710}
+</style>
+<svg class="hero" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Futbolín con muñecos azules y rojos">
+<rect width="400" height="200" fill="#23875b"/><path d="M0 0h400v200H0z" fill="none"/><path d="M60 0h70v200H60zM200 0h70v200h-70zM340 0h60v200h-60z" fill="#1f7c53"/>
+<circle cx="200" cy="112" r="52" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3"/><path d="M0 112h400" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>
+<rect width="400" height="16" fill="url(#wood)"/><rect y="16" width="400" height="7" fill="#0d3e29" opacity=".5"/>
+<g id="r1"><ellipse cx="78" cy="104" rx="20" ry="5" opacity=".25"/><ellipse cx="203" cy="104" rx="20" ry="5" opacity=".25"/><ellipse cx="328" cy="104" rx="20" ry="5" opacity=".25"/>
+<rect y="54" width="400" height="7" fill="url(#chrome)"/><g color="#1c55c4"><use href="#man" x="50" y="24" width="44" height="84"/><use href="#man" x="175" y="24" width="44" height="84"/><use href="#man" x="300" y="24" width="44" height="84"/></g><path d="M100 50h9v15h-9zM35 50h9v15h-9zM350 50h9v15h-9z" fill="#222"/></g>
+<g><ellipse cx="140" cy="191" rx="24" ry="5" opacity=".25"/><ellipse cx="272" cy="191" rx="24" ry="5" opacity=".25"/><ellipse cx="12" cy="191" rx="24" ry="5" opacity=".25"/><ellipse cx="398" cy="191" rx="24" ry="5" opacity=".25"/>
+<rect y="133" width="400" height="8" fill="url(#chrome)"/><g color="#cf2a22"><use href="#man" x="-20" y="98" width="52" height="96"/><use href="#man" x="110" y="98" width="52" height="96"/><use href="#man" x="242" y="98" width="52" height="96"/><use href="#man" x="370" y="98" width="52" height="96"/></g><path d="M172 128h10v18h-10zM222 128h10v18h-10z" fill="#222"/></g>
+<ellipse cx="208" cy="180" rx="11" ry="3.500" opacity=".3"/><circle cx="205" cy="170" r="10" fill="#fffbe9"/><path d="M205 160a10 10 0 0 1 0 20q8-9 0-20z" fill="#c9bf98" opacity=".6"/>
+</svg>
+<div><h1>Futbolín</h1><p class="sub">Apunta a los que juegan. Los nombres y su nivel se quedan guardados.</p></div>
+<form class="add" id="f-add"><input id="name" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Nombre (o varios con comas)" aria-label="Nombre del jugador"><button class="btn">Añadir</button></form>
+<div id="today"></div>
+<div id="saved"></div>
+<p class="sub" style="font-size:13px;text-align:center">HECHO POR @BYALVARO__</p>
+</section>
+
+<section id="v-parejas" hidden>
+<style>
+.pr{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.pr:first-child{border-top:0}.pr>b{font:700 24px "Passion One",sans-serif;color:var(--mut);text-align:center}
+.pr button{min-height:46px;padding:6px 10px;border-radius:10px;background:var(--soft);font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.pr button[aria-pressed=true]{background:var(--ball);color:#221a00}
+.pr span{font-size:14px;color:var(--mut);min-width:36px;text-align:right}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mode{background:#ffffff1f;color:var(--on);border-radius:14px;padding:14px;text-align:left;display:grid;gap:4px;align-content:start}
+.mode[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 0 0 3px var(--ball)}
+.mode small{font-size:14px}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;border-top:1px solid var(--line);padding:6px 0}.opt:first-child{border-top:0}
+.step{display:flex;align-items:center;gap:4px}.step button{width:44px;height:44px;border-radius:10px;background:var(--soft);font-size:22px;font-weight:700}.step b{min-width:74px;text-align:center}
+.seg{display:flex;background:var(--soft);border-radius:10px;padding:3px}.seg button{min-height:42px;padding:6px 12px;border-radius:8px;font-weight:500}.seg button[aria-pressed=true]{background:var(--ball);color:#221a00;font-weight:700}
+</style>
+<h1 style="padding-top:20px">Parejas</h1>
+<div id="pairs"></div>
+</section>
+
+<section id="v-juego" hidden>
+<style>
+.vs{display:grid;grid-template-columns:1fr 1fr;border-radius:14px;overflow:hidden;color:#fff;position:relative}
+.vs>div{padding:16px 14px 14px;min-height:104px;display:grid;align-content:center;font-weight:700;font-size:19px;line-height:1.25}
+.vs>div:first-child{background:var(--red)}.vs>div:nth-child(2){background:var(--blue);text-align:right}
+.vs i{position:absolute;left:50%;top:50%;translate:-50% -50%;width:40px;height:40px;border-radius:50%;background:#fffbe9;color:#13211a;display:grid;place-items:center;font:700 19px "Passion One",sans-serif}
+.vs small{font-weight:500;font-size:14px;opacity:.95}
+.m{display:grid;gap:2px;width:100%;text-align:left;background:var(--card);border-radius:12px;padding:10px 14px;margin-top:8px;color:var(--ink)}
+.m div{display:flex;justify-content:space-between;gap:10px}.m b{font:700 21px/1.2 "Passion One",sans-serif}
+.m .l{color:var(--mut)}.m .w{font-weight:700}.m.next{box-shadow:0 0 0 3px var(--ball)}
+table{width:100%;border-collapse:collapse}th{font-size:13px;font-weight:500;color:var(--mut);text-align:right;padding:4px 0 8px 8px}td{padding:9px 0 9px 8px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;padding-left:0;width:55%}tr.top td{font-weight:700}
+.champ{background:var(--ball);color:#221a00;border-radius:14px;padding:22px 16px;text-align:center;display:grid;gap:6px;justify-items:center}.champ h2{color:inherit;font-size:34px}.champ svg{width:92px;height:92px}
+ol{margin:0;padding-left:24px;display:grid;gap:6px;font-weight:500}
+</style>
+<div id="game" style="display:grid;gap:16px;padding-top:20px"></div>
+</section>
+
+<section id="v-puntos" hidden>
+<h1 style="padding-top:20px">Puntos de hoy</h1>
+<div id="points" style="display:grid;gap:16px"></div>
+</section>
+</main>
+
+<style>
+.dock{position:fixed;inset:auto 0 0;background:var(--deep);z-index:5}
+.dock>div{max-width:600px;margin:auto;padding:0 16px}
+#cta{padding-top:10px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{min-height:54px;color:var(--onmut);font-weight:500;font-size:15px}nav button[aria-current=page]{color:#fff;font-weight:700;box-shadow:inset 0 3px var(--ball)}
+#toast{position:fixed;left:50%;bottom:150px;translate:-50% 0;background:#13211a;color:#fff;padding:12px 18px;border-radius:12px;z-index:30;width:max-content;max-width:calc(100vw - 32px);text-align:center}
+#play{position:fixed;inset:0;z-index:20;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);background:#13211a;color:#fff}
+.half{position:relative;overflow:hidden}.half.a{background:var(--red)}.half.b{background:var(--blue)}
+.half .tap{position:absolute;inset:0;width:100%;display:grid;grid-template-rows:auto minmax(0,1fr);justify-items:center;align-items:center;padding:16px 64px 84px;color:#fff}
+.half.b .tap{grid-template-rows:minmax(0,1fr) auto;padding:84px 64px 16px}
+.half .tap span{font-weight:700;font-size:20px;line-height:1.2}
+.half .tap b{font:700 clamp(96px,23vh,210px)/.8 "Passion One",Impact,sans-serif}
+.half svg{position:absolute;left:0;width:100%;height:82px;pointer-events:none}.half.a svg{bottom:-4px}.half.b svg{top:2px}
+.half .minus{position:absolute;right:10px;width:52px;height:52px;border-radius:14px;background:#00000038;color:#fff;font-size:28px;font-weight:700}.half.a .minus{top:10px}.half.b .minus{bottom:10px}
+.kick svg{animation:k .32s}@keyframes k{40%{transform:translateY(10px) scaleY(.82)}}
+.mid{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:#0b3525}
+.mid .btn{background:#ffffff22;color:#fff;min-height:44px;padding:8px 14px}.mid p{text-align:center;font-weight:500;font-size:15px}
+.end{position:absolute;inset:0;background:#000000a8;display:grid;place-items:center;padding:20px}.end>div{background:var(--card);color:var(--ink);border-radius:18px;padding:22px;display:grid;gap:14px;width:100%;max-width:380px;text-align:center}.end h2{color:inherit;font-size:30px}.end .sc{font:700 64px/1 "Passion One",sans-serif}
+</style>
+<div class="dock" id="dock"><div id="cta"></div><div><nav id="nav">
+<button data-a="go" data-v="jugadores">Jugadores</button><button data-a="go" data-v="parejas">Parejas</button><button data-a="go" data-v="juego">Juego</button><button data-a="go" data-v="puntos">Puntos</button>
+</nav></div></div>
+<div id="play" hidden></div>
+<div id="toast" role="status" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
