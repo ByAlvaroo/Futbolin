@@ -172,7 +172,7 @@ const isApp=matchMedia('(display-mode: standalone)').matches||navigator.standalo
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),droid=/Android/.test(navigator.userAgent);
 inst.className='card';inst.id='inst';inst.style.cssText='display:grid;gap:10px';
 function showInst(){inst.hidden=isApp||!(ios||droid||promo);
-  inst.innerHTML='<h3>Instálala como app</h3>'+(ios?'<p class="mut">En Safari, toca Compartir y luego «Añadir a pantalla de inicio». Hazlo antes de apuntar los nombres, porque en iPhone la app guarda los suyos aparte.</p>':promo?'<button class="btn" data-a="install">Instalar</button>':'<p class="mut">En Chrome, toca los tres puntos y luego «Añadir a pantalla de inicio».</p>')}
+  inst.innerHTML='<h3>Instálala como app</h3>'+(ios?'<p class="mut">En Safari, toca Compartir y luego «Añadir a pantalla de inicio».</p>':promo?'<button class="btn" data-a="install">Instalar</button>':'<p class="mut">En Chrome, toca los tres puntos y luego «Añadir a pantalla de inicio».</p>')}
 A.install=()=>{promo?.prompt();promo=null;showInst()};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();promo=e;showInst()});
 addEventListener('appinstalled',()=>{inst.hidden=true});
@@ -181,5 +181,5 @@ showInst();
 navigator.storage?.persist?.().catch(()=>{});
 fresh();draw();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-self.__fut={get S(){return S},makePairs,start,result,form,league};
+self.__fut={get S(){return S},V,A,esc,team,get draw(){return draw},set draw(f){draw=f},makePairs,start,result,form,league};
 }
