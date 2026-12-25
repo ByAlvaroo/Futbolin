@@ -4,10 +4,10 @@ const F=self.__fut,{V,A,esc,team}=F,$=s=>document.querySelector(s),KEY='futbolin
 const CFG={projectId:'a-que-jugamos-b562a'},SDK='https://www.gstatic.com/firebasejs/13.4.0/';
 const COM=['crit','goals','mode','fmt','limit','pairs','game','match','matches','last','cups','undo'];
 const DEMO='Alba,Dani,Emma,Hugo,Iker,Leo,Nora,Vera';
-let fs,dj,dp,listo=false,abierto=false,luego=false,red='con',tm,env=null,visto=false,mano=false;
+let fs,dj,dp,listo=false,abierto=false,luego=false,red='con',tm,env=null,visto=false,mano=false;F.espera=true; // hasta ver lo que hay en la nube no se cierra la sesión de otro día
 const lee=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},pon=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
 try{env=JSON.parse(lee(KEY)||'null')}catch(e){}
-const norm=p=>({name:p.name,st:p.st,sex:p.sex||null,kid:!!p.kid,on:!!p.on,gone:!!p.gone,o:p.o||0}),firma=p=>JSON.stringify(norm(p));
+const norm=p=>({name:p.name,st:p.st,sex:p.sex||null,kid:!!p.kid,on:!!p.on,gone:!!p.gone,o:p.o||0,...(p.aj!=null?{aj:p.aj,ajs:p.ajs||0}:{})}),firma=p=>JSON.stringify(norm(p));
 const lista=r=>Object.entries(r).map(([id,p])=>({id,...norm(p)})).sort((a,b)=>a.o-b.o);
 const parte=()=>JSON.stringify(Object.fromEntries(COM.map(k=>[k,F.S[k]])));
 const aplica=j=>{const r=JSON.parse(j);for(const k of COM)if(k in r)F.S[k]=r[k]};
@@ -27,7 +27,7 @@ function escucha(){const mal=()=>estado('mal'),ok=s=>{if(!s.metadata.fromCache)e
   fs.onSnapshot(dj,s=>{if(!ok(s))return;const r=s.data().p||{},m=new Map(F.S.players.map(p=>[p.id,p]));let c=false;
     for(const n of lista(r)){const l=m.get(n.id),f=firma(n);if(l&&firma(l)!==env.p[n.id])continue;env.p[n.id]=f;if(!l||firma(l)!==f){m.set(n.id,n);c=true}}
     if(c){F.S.players=[...m.values()].sort((a,b)=>(a.o||9e15)-(b.o||9e15));pinta()}apunta()},mal);
-  fs.onSnapshot(dp,s=>{const hay=ok(s);if(s.metadata.fromCache)return;const j=hay?s.data().j:env.j,otro=parte()!==env.j,antes=visto;visto=true;
+  fs.onSnapshot(dp,s=>{const hay=ok(s);if(s.metadata.fromCache)return;const j=hay?s.data().j:env.j,otro=parte()!==env.j,antes=visto;visto=true;F.espera=false;
     if(j===env.j){if(!antes)enviar();return}
     // al abrir manda la nube, salvo que aquí se haya jugado algo después sin conexión
     if(otro&&(antes||(mano&&F.S.last>(JSON.parse(j).last||0)))){if(!antes){F.S.cups=une(JSON.parse(j).cups||[],F.S.cups);pinta()}return}

@@ -12,11 +12,14 @@ const on=()=>S.players.filter(p=>p.on&&!p.gone);
 const team=pr=>pr.map(nm).join(' y ');
 const toast=t=>{$('#toast').textContent=t;$('#toast').hidden=false;clearTimeout(tmr);tmr=setTimeout(()=>$('#toast').hidden=true,2600)};
 // una sesión se cierra sola a las 12 h sin partidas (al pintar solo se deja de enseñar; se borra al hacer parejas nuevas)
-const vieja=()=>S.last&&Date.now()-S.last>H12&&(!S.game||S.game.done),hoy=()=>vieja()?[]:S.matches,fresh=()=>{if(vieja()){S.matches=[];S.undo=[];S.last=0;S.game=null}};
+const vieja=()=>S.last&&Date.now()-S.last>H12&&(!S.game||S.game.done),hoy=()=>vieja()?[]:S.matches,fresh=()=>{if(vieja()&&!self.__fut?.espera){suma();S.matches=[];S.undo=[];S.last=0;S.game=null}};
+// al cerrar la sesión, lo que ha subido o bajado cada uno se suma a lo que ya llevaba (la marca ajs evita sumarlo dos veces)
+const suma=()=>{const f=form();for(const id in f){const p=S.players.find(p=>p.id===id);if(!p||(p.ajs||0)>=S.last)continue;p.aj=Math.round(Math.max(-3,Math.min(3,(p.aj||0)+f[id]))*100)/100;p.ajs=S.last}};
+const nivel=id=>P(id).st+(P(id).aj||0);
 
-/* ---------- nivel de hoy: estrellas + cómo le va en la sesión ---------- */
-function form(){const a={},l=id=>P(id).st+(a[id]||0);
-  for(const m of hoy()){const x=(l(m.a[0])+l(m.a[1]))/2,y=(l(m.b[0])+l(m.b[1]))/2;
+/* ---------- nivel: estrellas + lo acumulado otros días + lo de esta sesión ---------- */
+function form(){const a={},l=id=>nivel(id)+(a[id]||0);
+  for(const m of S.matches){const x=(l(m.a[0])+l(m.a[1]))/2,y=(l(m.b[0])+l(m.b[1]))/2;
     const esp=1/(1+10**((y-x)/3)),dif=(m.sa-m.sb)/Math.max(m.sa,m.sb,1),real=.5+Math.sign(dif)*.25+dif*.25,d=(real-esp)*.9;
     for(const i of m.a)a[i]=Math.max(-1.5,Math.min(1.5,(a[i]||0)+d));for(const i of m.b)a[i]=Math.max(-1.5,Math.min(1.5,(a[i]||0)-d))}
   return a}
@@ -25,7 +28,7 @@ function form(){const a={},l=id=>P(id).st+(a[id]||0);
 const kp=(a,b)=>a<b?a+b:b+a;
 const bad=prs=>{let mix=0,kid=0;for(const[a,b]of prs){const x=P(a),y=P(b);if(x.sex&&x.sex===y.sex)mix++;if(!!x.kid===!!y.kid)kid++}return{mix,kid}};
 function makePairs(ids){
-  const C=S.crit,f=form(),lv=Object.fromEntries(ids.map(i=>[i,P(i).st+(f[i]||0)])),old={};
+  const C=S.crit,f=form(),lv=Object.fromEntries(ids.map(i=>[i,nivel(i)+(f[i]||0)])),old={};
   for(const m of S.matches)for(const t of[m.a,m.b])old[kp(...t)]=2;
   for(const t of S.pairs)old[kp(...t)]=Math.max(1,old[kp(...t)]||0);
   const mean=ids.reduce((s,i)=>s+lv[i],0)/ids.length*2;
@@ -43,7 +46,7 @@ function makePairs(ids){
   return shuffle(best)}
 const okN=()=>{const n=on().length;return n>=4&&n%2===0};
 const stale=()=>{const a=on().map(p=>p.id).sort().join(),b=S.pairs.flat().sort().join();return a!==b};
-const remake=()=>{fresh();S.pairs=okN()?makePairs(on().map(p=>p.id)):[];sel=null};
+const remake=()=>{S.pairs=okN()?makePairs(on().map(p=>p.id)):[];sel=null};
 
 /* ---------- torneo ---------- */
 const autoFmt=n=>n===3?'liga':'ko',fmt=()=>S.pairs.length===2?'ko':S.fmt||autoFmt(S.pairs.length);
@@ -88,9 +91,9 @@ const CUP='<svg viewBox="0 0 92 92" aria-hidden="true"><path d="M20 16H7q0 24 20
 const ROD=(c)=>`<svg viewBox="0 0 400 82" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect y="31" width="400" height="7" fill="url(#chrome)"/><g color="${c}">${[26,122,218,314].map(x=>`<use href="#man" x="${x}" y="2" width="42" height="78"/>`).join('')}</g></svg>`;
 const two=(a,t,cls='')=>`<button class="btn ${cls}" data-a="${a}" data-sure="1">${sure===a?'¿Seguro? Toca otra vez':t}</button>`;
 const V={
-jugadores(){const L=on(),f=form(),all=S.players.filter(p=>!p.gone).sort((a,b)=>a.name.localeCompare(b.name)),off=all.filter(p=>!p.on);
-  $('#today').innerHTML=(all.length?`<div style="display:grid;gap:12px;margin-bottom:16px"><h2>¿Quién juega?</h2><p class="sub">Toca un nombre para que juegue o descanse. En amarillo, los ${L.length} que juegan.</p><div class="chips">${all.map(p=>`<button class="chip" data-a="${p.on?'off':'on'}" data-id="${p.id}" aria-pressed="${!!p.on}">${esc(p.name)}</button>`).join('')}</div><div class="row"><button class="btn line" data-a="todos" data-k="1">Todos</button><button class="btn line" data-a="todos" data-k="0">Ninguno</button></div></div>`:'')+(L.length?`<h2 style="margin-bottom:12px">Nivel de cada uno</h2><div class="card">${L.map(p=>`<div class="pl"><input id="n-${p.id}" data-ren="${p.id}" value="${esc(p.name)}" aria-label="Nombre" autocomplete="off"><button class="x" data-a="off" data-id="${p.id}" aria-label="Quitar a ${esc(p.name)} de hoy">Quitar</button>
-  <div class="tr"><div class="stars" role="group" aria-label="Nivel de ${esc(p.name)}">${[1,2,3,4,5].map(k=>`<button class="${k<=p.st?'on':''}" data-a="star" data-id="${p.id}" data-k="${k}" aria-label="${k} de 5">${STAR}</button>`).join('')}</div>${Math.abs(f[p.id]||0)>=.1?`<span class="adj">${f[p.id]>0?'+':'−'}${num(Math.abs(f[p.id]))} hoy</span>`:''}
+jugadores(){const L=on(),f=form(),lleva=id=>Math.round(((P(id).aj||0)+(f[id]||0))*10)/10,all=S.players.filter(p=>!p.gone).sort((a,b)=>a.name.localeCompare(b.name)),off=all.filter(p=>!p.on);
+  $('#today').innerHTML=(all.length?`<div style="display:grid;gap:12px;margin-bottom:16px"><h2>¿Quién juega?</h2><p class="sub">Toca un nombre para que juegue o descanse. En amarillo, los ${L.length} que juegan.</p><div class="chips">${all.map(p=>`<button class="chip" data-a="${p.on?'off':'on'}" data-id="${p.id}" aria-pressed="${!!p.on}">${esc(p.name)}</button>`).join('')}</div><div class="row"><button class="btn line" data-a="todos" data-k="1">Todos</button><button class="btn line" data-a="todos" data-k="0">Ninguno</button></div></div>`:'')+(L.length?`<div style="display:grid;gap:6px;margin-bottom:12px"><h2>Nivel de cada uno</h2>${L.some(p=>lleva(p.id))?'<p class="sub" style="font-size:14px">El número es lo que ha subido o bajado jugando. Se va sumando de un día a otro.</p>':''}</div><div class="card">${L.map(p=>`<div class="pl"><input id="n-${p.id}" data-ren="${p.id}" value="${esc(p.name)}" aria-label="Nombre" autocomplete="off"><button class="x" data-a="off" data-id="${p.id}" aria-label="Quitar a ${esc(p.name)} de hoy">Quitar</button>
+  <div class="tr"><div class="stars" role="group" aria-label="Nivel de ${esc(p.name)}">${[1,2,3,4,5].map(k=>`<button class="${k<=p.st?'on':''}" data-a="star" data-id="${p.id}" data-k="${k}" aria-label="${k} de 5">${STAR}</button>`).join('')}</div>${lleva(p.id)?`<span class="adj">${lleva(p.id)>0?'+':'−'}${num(Math.abs(lleva(p.id)))}</span>`:''}
   <div class="tg"><button data-a="sex" data-id="${p.id}" class="${p.sex?'':'no'}">${p.sex==='m'?'Chica':p.sex==='h'?'Chico':'Chico/a'}</button><button data-a="kid" data-id="${p.id}">${p.kid?'Niño/a':'Adulto'}</button></div></div></div>`).join('')}</div>`
   :all.length?'':'<div class="card" style="display:grid;gap:12px"><h3>Todavía no juega nadie hoy</h3><p class="mut">Escribe los nombres arriba. Hacen falta 4 como mínimo y que seáis pares.</p><button class="btn" data-a="demo">Probar con 8 nombres inventados</button></div>');
   $('#saved').innerHTML=off.length||del?`<button class="btn line" data-a="delmode">${del?'Listo':'Borrar nombres guardados'}</button>${del?`<div class="sv del" style="margin-top:10px">${off.map(p=>`<button data-a="gone" data-id="${p.id}">Borrar ${esc(p.name)}</button>`).join('')}</div>`:''}`:'';
@@ -103,7 +106,7 @@ parejas(){if(!okN()){$('#pairs').innerHTML='<div class="card" style="display:gri
   const F=fmt(),tot=F==='liga'?n*(n-1)/2:n-1,bt=(a,v,t,p)=>`<button data-a="${a}" data-k="${v}" aria-pressed="${p}">${t}</button>`;
   $('#pairs').innerHTML=`<div style="display:grid;gap:16px"><div class="row"><p class="sub" style="flex:1">Juegan ${n*2} de ${S.players.filter(p=>!p.gone).length}</p><button class="btn line" data-a="go" data-v="jugadores">Elegir quién juega</button></div><div class="chips" role="group" aria-label="Cómo hacer las parejas">${[['azar','Aleatorio',none],['nivel','Por nivel',C.nivel],['mixto','Mixto',C.mixto],['ninos','Adulto con niño',C.ninos]].map(([k,t,p])=>`<button class="chip" data-a="crit" data-k="${k}" aria-pressed="${p}">${t}</button>`).join('')}</div>
   ${notes.map(t=>`<p class="sub">${esc(t)}</p>`).join('')}
-  <div class="card">${S.pairs.map((p,i)=>`<div class="pr"><b>${i+1}</b>${p.map(id=>`<button data-a="swap" data-id="${id}" aria-pressed="${sel===id}">${esc(nm(id))}</button>`).join('')}<span>${C.nivel?'★ '+num(p.reduce((s,id)=>s+P(id).st+(f[id]||0),0)):''}</span></div>`).join('')}</div>
+  <div class="card">${S.pairs.map((p,i)=>`<div class="pr"><b>${i+1}</b>${p.map(id=>`<button data-a="swap" data-id="${id}" aria-pressed="${sel===id}">${esc(nm(id))}</button>`).join('')}<span>${C.nivel?'★ '+num(p.reduce((s,id)=>s+nivel(id)+(f[id]||0),0)):''}</span></div>`).join('')}</div>
   <div class="row"><button class="btn line" data-a="mk">Mezclar otra vez</button><p class="sub" style="flex:1;font-size:14px">Toca dos nombres para cambiarlos de pareja.</p></div>
   <h2>¿A qué jugáis?</h2>
   <div class="modes"><button class="mode" data-a="mode" data-k="torneo" aria-pressed="${S.mode==='torneo'}"><h3>Torneo</h3><small>Hasta que quede una pareja campeona</small></button><button class="mode" data-a="mode" data-k="rey" aria-pressed="${S.mode==='rey'}"><h3>Rey de la pista</h3><small>Quien gana se queda y entra la siguiente</small></button></div>
@@ -115,7 +118,7 @@ juego(){const g=S.game,E=$('#game');
   if(!g){E.innerHTML='<h1>Juego</h1><div class="card" style="display:grid;gap:12px"><h3>No hay nada empezado</h3><p class="mut">Haz las parejas y elige torneo o rey de la pista.</p><button class="btn" data-a="go" data-v="parejas">Ir a parejas</button></div>';return''}
   const vs=(a,b,x='',y='')=>`<div class="vs"><div>${g.pairs[a].map(i=>`<span>${esc(nm(i))}</span>`).join('')}${x}</div><div>${g.pairs[b].map(i=>`<span>${esc(nm(i))}</span>`).join('')}${y}</div><i>vs</i></div>`;
   const undo=S.undo.length?'<button class="btn line" data-a="undo">Deshacer lo último</button>':'';
-  const champ=g.done?`<div class="champ">${CUP}<p>${g.mode==='rey'?'Reyes de la pista':'Campeones del torneo'}</p><h2>${esc(team(g.pairs[g.champ]))}</h2></div><button class="btn go" data-a="again">${g.mode==='rey'?'Otra vez con parejas nuevas':'Nuevo torneo con parejas nuevas'}</button><p class="sub">Las parejas nuevas tienen en cuenta cómo ha ido hoy${S.crit.nivel?'':' si activas «Por nivel»'}.</p>`:'';
+  const champ=g.done?`<div class="champ">${CUP}<p>${g.mode==='rey'?'Reyes de la pista':'Campeones del torneo'}</p><h2>${esc(team(g.pairs[g.champ]))}</h2></div><button class="btn go" data-a="again">${g.mode==='rey'?'Otra vez con parejas nuevas':'Nuevo torneo con parejas nuevas'}</button><p class="sub">Las parejas nuevas tienen en cuenta cómo le va a cada uno${S.crit.nivel?'':' si activas «Por nivel»'}.</p>`:'';
   let h='',cta='';
   if(g.mode==='rey'){const[a,b]=g.court,tag=i=>i===g.king?`<small>Rey, ${g.streak} seguida${g.streak>1?'s':''}</small>`:'';
     h=`<h1>Rey de la pista</h1>${champ||vs(a,b,tag(a),tag(b))}`;
@@ -131,7 +134,7 @@ juego(){const g=S.game,E=$('#game');
   E.innerHTML=h;return cta},
 puntos(){const t={},H=hoy();for(const m of H)for(const[T,x,y]of[[m.a,m.sa,m.sb],[m.b,m.sb,m.sa]])for(const i of T){const k=t[i]??={i,j:0,g:0,d:0};k.j++;k.d+=x-y;if(x>y)k.g++}
   const L=Object.values(t).sort((a,b)=>b.g-a.g||b.d-a.d||a.j-b.j);
-  $('#points').innerHTML=(L.length?`<div class="card"><table><tr><th>Jugador</th><th>Jug.</th><th>Gan.</th><th>Goles</th></tr>${L.map((k,n)=>`<tr class="${n?'':'top'}"><td>${esc(nm(k.i))}</td><td>${k.j}</td><td>${k.g}</td><td>${k.d>0?'+':''}${k.d}</td></tr>`).join('')}</table></div><p class="sub">Con estos resultados se ajusta el nivel de cada uno al hacer parejas nuevas. Sus estrellas no cambian.</p>
+  $('#points').innerHTML=(L.length?`<div class="card"><table><tr><th>Jugador</th><th>Jug.</th><th>Gan.</th><th>Goles</th></tr>${L.map((k,n)=>`<tr class="${n?'':'top'}"><td>${esc(nm(k.i))}</td><td>${k.j}</td><td>${k.g}</td><td>${k.d>0?'+':''}${k.d}</td></tr>`).join('')}</table></div><p class="sub">Cada partido sube o baja el nivel de cada uno, y se va sumando de un día a otro. Las estrellas no cambian.</p>
   <h2>Partidos de hoy</h2><div>${H.slice().reverse().map(m=>`<div class="m"><div class="${m.sa>m.sb?'w':'l'}"><span>${esc(team(m.a))}</span><b>${m.sa}</b></div><div class="${m.sb>m.sa?'w':'l'}"><span>${esc(team(m.b))}</span><b>${m.sb}</b></div></div>`).join('')}</div><div class="row">${two('reset','Poner los puntos a cero','line')}</div>`:'<div class="card"><h3>Aún no hay partidas hoy</h3><p class="mut">Aquí saldrá quién va ganando, jugador a jugador.</p></div>')
   ;return''}
 };
@@ -150,11 +153,11 @@ go(d){S.view=d.v;draw(1)},
 star(d){P(d.id).st=+d.k},sex(d){const p=P(d.id);p.sex=p.sex==='h'?'m':'h'},kid(d){const p=P(d.id);p.kid=!p.kid},
 off(d){P(d.id).on=false},on(d){P(d.id).on=true},gone(d){P(d.id).gone=true},delmode(){del=!del},todos(d){for(const p of S.players)if(!p.gone)p.on=d.k==='1'},
 demo(){[['Leo',5,'h',0],['Nora',4,'m',0],['Hugo',4,'h',0],['Vera',3,'m',0],['Iker',2,'h',1],['Alba',2,'m',1],['Dani',3,'h',1],['Emma',1,'m',1]].forEach(([n,st,sex,k])=>{add(n);Object.assign(S.players.at(-1),{st,sex,kid:!!k})})},
-mk(){const n=S.view!=='parejas';remake();S.view='parejas';draw(n)},
-crit(d){const C=S.crit;if(d.k==='azar')C.nivel=C.mixto=C.ninos=false;else C[d.k]=!C[d.k];remake()},
+mk(){const n=S.view!=='parejas';fresh();remake();S.view='parejas';draw(n)},
+crit(d){const C=S.crit;if(d.k==='azar')C.nivel=C.mixto=C.ninos=false;else C[d.k]=!C[d.k];fresh();remake()},
 swap(d){if(!sel){sel=d.id;return}if(sel!==d.id){const f=id=>{for(const p of S.pairs)for(const k of[0,1])if(p[k]===id)return[p,k]},[p,i]=f(sel),[q,j]=f(d.id);[p[i],q[j]]=[q[j],p[i]]}sel=null},
 mode(d){S.mode=d.k},fmt(d){S.fmt=d.k},goals(d){S.goals=Math.max(1,Math.min(21,S.goals+ +d.k))},limit(d){S.limit=Math.max(0,Math.min(30,S.limit+ +d.k))},
-start(){start();draw(1)},
+start(){fresh();start();draw(1)},
 play(d){const g=S.game;S.match=g.mode==='rey'?{a:g.court[0],b:g.court[1],sa:0,sb:0}:{r:+d.r,i:+d.i,a:g.rounds[d.r][d.i].a,b:g.rounds[d.r][d.i].b,sa:0,sb:0}},
 goal(d){const M=S.match,k='s'+d.k;M[k]++;try{navigator.vibrate?.(25)}catch(e){}if(M[k]>=S.game.goals)M.end=true;save();board(d.k);return true},
 minus(d){const M=S.match,k='s'+d.k;M[k]=Math.max(0,M[k]-1);M.end=false},
@@ -164,8 +167,8 @@ lados(){const M=S.match;[M.a,M.b,M.sa,M.sb]=[M.b,M.a,M.sb,M.sa]},
 undo(){const u=S.undo.pop();if(u){S.game=u.game;S.cups=u.cups||[...(u.c0?[u.c0]:[]),...S.cups.slice(Math.max(0,S.cups.length-u.c+(u.c0?1:0)))];S.matches=u.ms||S.matches.slice(0,u.n);toast('Deshecho')}},
 mix(){if(!okN()){toast('Tenéis que ser pares en Jugadores');return}remake();const m=S.mode,l=S.limit,go=S.goals;S.mode='rey';S.limit=S.game.limit;S.goals=S.game.goals;start();S.mode=m;S.limit=l;S.goals=go;toast('Parejas nuevas')},
 finish(){const g=S.game;if(g.mode==='rey'&&g.wins.some(x=>x))crown(g,kings(g)[0]);else{S.game=null;S.view='parejas'}S.undo=[]},
-again(){S.mode=S.game.mode;remake();S.view='parejas';draw(1)},
-reset(){S.matches=[];S.undo=[];S.last=0}
+again(){S.mode=S.game.mode;fresh();remake();S.view='parejas';draw(1)},
+reset(){suma();S.matches=[];S.undo=[];S.last=0}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;
   if(b.dataset.sure&&sure!==a){sure=a;draw();setTimeout(()=>{if(sure===a){sure=null;draw()}},3000);return}
