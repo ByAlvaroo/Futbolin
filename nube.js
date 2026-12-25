@@ -4,7 +4,7 @@ const F=self.__fut,{V,A,esc,team}=F,$=s=>document.querySelector(s),KEY='futbolin
 const CFG={projectId:'a-que-jugamos-b562a'},SDK='https://www.gstatic.com/firebasejs/13.4.0/';
 const COM=['crit','goals','mode','fmt','limit','pairs','game','match','matches','last','cups','undo'];
 const DEMO='Alba,Dani,Emma,Hugo,Iker,Leo,Nora,Vera';
-let fs,dj,dp,listo=false,abierto=false,luego=false,red='con',tm,env=null;
+let fs,dj,dp,listo=false,abierto=false,luego=false,red='con',tm,env=null,visto=false,mano=false;
 const lee=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},pon=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
 try{env=JSON.parse(lee(KEY)||'null')}catch(e){}
 const norm=p=>({name:p.name,st:p.st,sex:p.sex||null,kid:!!p.kid,on:!!p.on,gone:!!p.gone,o:p.o||0}),firma=p=>JSON.stringify(norm(p));
@@ -12,9 +12,12 @@ const lista=r=>Object.entries(r).map(([id,p])=>({id,...norm(p)})).sort((a,b)=>a.
 const parte=()=>JSON.stringify(Object.fromEntries(COM.map(k=>[k,F.S[k]])));
 const aplica=j=>{const r=JSON.parse(j);for(const k of COM)if(k in r)F.S[k]=r[k]};
 const apunta=()=>pon(KEY,JSON.stringify(env));
+// junta dos historiales sin repetir
+const une=(a,b)=>{const k=c=>c.at||c.d+c.t,s=new Set(b.map(k));return[...b,...a.filter(c=>!s.has(k(c)))].sort((x,y)=>(y.at||0)-(x.at||0))};
+mano=!!env&&parte()!==env.j;for(const e of['click','submit'])document.addEventListener(e,x=>{if(e==='submit'||x.target.closest('[data-a]:not([data-a=go])'))mano=true},true);
 
 /* ---------- enviar y recibir ---------- */
-function enviar(){clearTimeout(tm);if(listo)tm=setTimeout(async()=>{
+function enviar(){clearTimeout(tm);if(listo&&visto)tm=setTimeout(async()=>{
   const ch={},ps=[],j=parte();F.S.players.forEach((p,i)=>{p.o=p.o||Date.now()+i;const s=firma(p);if(env.p[p.id]!==s){env.p[p.id]=s;ch[p.id]=norm(p)}});
   if(Object.keys(ch).length)ps.push(fs.setDoc(dj,{p:ch},{merge:true}));
   if(j!==env.j){env.j=j;ps.push(fs.setDoc(dp,{j,t:Date.now()}))}
@@ -24,7 +27,11 @@ function escucha(){const mal=()=>estado('mal'),ok=s=>{if(!s.metadata.fromCache)e
   fs.onSnapshot(dj,s=>{if(!ok(s))return;const r=s.data().p||{},m=new Map(F.S.players.map(p=>[p.id,p]));let c=false;
     for(const n of lista(r)){const l=m.get(n.id),f=firma(n);if(l&&firma(l)!==env.p[n.id])continue;env.p[n.id]=f;if(!l||firma(l)!==f){m.set(n.id,n);c=true}}
     if(c){F.S.players=[...m.values()].sort((a,b)=>(a.o||9e15)-(b.o||9e15));pinta()}apunta()},mal);
-  fs.onSnapshot(dp,s=>{if(!ok(s))return;const j=s.data().j;if(j===env.j||parte()!==env.j)return;env.j=j;aplica(j);apunta();pinta()},mal)}
+  fs.onSnapshot(dp,s=>{const hay=ok(s);if(s.metadata.fromCache)return;const j=hay?s.data().j:env.j,otro=parte()!==env.j,antes=visto;visto=true;
+    if(j===env.j){if(!antes)enviar();return}
+    // al abrir manda la nube, salvo que aquí se haya jugado algo después sin conexión
+    if(otro&&(antes||(mano&&F.S.last>(JSON.parse(j).last||0)))){if(!antes){F.S.cups=une(JSON.parse(j).cups||[],F.S.cups);pinta()}return}
+    env.j=j;aplica(j);apunta();pinta()},mal)}
 // la primera vez, este móvil junta lo suyo con lo que ya hay en la nube
 async function unir(){const S=F.S,t0=parte(),demo=S.players.length&&S.players.filter(p=>!p.gone).map(p=>p.name).sort().join()===DEMO;
   const mios=demo?[]:S.players.filter(p=>!p.gone||t0.includes('"'+p.id+'"')),tengo=!demo&&!!(S.game||S.matches.length);
@@ -60,7 +67,7 @@ Object.assign(A,{abrir(){abierto=true},
   goal(d){if(!F.S.match)return;const r=goal(d);enviar();return r},
   ok(){if(!F.S.match)return;ok();F.S.undo=F.S.undo.slice(-6)},
   finish(){F.S.match=null;finish()},undo(){F.S.match=null;undo()},
-  traer(){aplica(lee(OTRA));pon(OTRA,'');const s=new Set(F.S.pairs.flat());for(const p of F.S.players)p.on=s.has(p.id)},tirar(){pon(OTRA,'')}});
+  traer(){const c=F.S.cups,g=F.S.game;aplica(lee(OTRA));F.S.cups=une(c,F.S.cups);F.deja(g);pon(OTRA,'');const s=new Set(F.S.pairs.flat());for(const p of F.S.players)p.on=s.has(p.id)},tirar(){pon(OTRA,'')}});
 addEventListener('offline',()=>estado('off'));addEventListener('online',()=>{if(listo)estado('ok')});
 estado('con');arranca();
 }
